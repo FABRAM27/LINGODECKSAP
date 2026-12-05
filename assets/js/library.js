@@ -6,7 +6,7 @@
   var usefulLetters = Bellasprak.config.usefulLetters;
 
   function createEmptyLibrary() {
-    return { version: 1, records: [], deckSettings: Object.create(null), completed: Object.create(null), preferences: { rate: 1, repeatPasses: false, shortcuts: true, keys: false, keyLanguage: 'de-DE', theme: 'default', practiceGroupSize: 5, answersEnabled: false, retainHeaders: false, retainLanguages: false, retainedHeaders: [], retainedLanguages: [], focusMode: false }, session: {} };
+    return { version: 1, records: [], deckSettings: Object.create(null), completed: Object.create(null), preferences: { rate: 1, displayScale: 100, repeatPasses: false, shortcuts: true, keys: false, keyLanguage: 'de-DE', theme: 'default', practiceGroupSize: 5, answersEnabled: false, retainHeaders: false, retainLanguages: false, retainedHeaders: [], retainedLanguages: [], focusMode: false }, session: {} };
   }
 
   function isValidPracticeGroupSize(value) {
@@ -32,6 +32,7 @@
     });
     var preferences = value.preferences || {};
     clean.preferences = {
+      displayScale: [85, 100, 110, 125].includes(preferences.displayScale) ? preferences.displayScale : 100,
       rate: [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5].indexOf(Number(preferences.rate)) >= 0 ? Number(preferences.rate) : 1,
       repeatPasses: preferences.repeatPasses === true, shortcuts: preferences.shortcuts !== false,
       keys: preferences.keys === true, keyLanguage: Object.hasOwn(usefulLetters, preferences.keyLanguage) ? preferences.keyLanguage : 'de-DE',

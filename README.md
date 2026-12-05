@@ -5,9 +5,30 @@ visual recognition, and pronunciation. Ordered practice remains the default;
 optional shuffled review rounds add variety without changing stored vocabulary.
 Anki remains responsible for long-term retention and spaced repetition.
 
-## Open the app
+## Install on Android
 
-Download/extract the repository and open `lingodeck.html` in a modern browser.
+[Download Bellasprak.apk](https://github.com/FABRAM27/LINGODECKSAP/releases/latest/download/Bellasprak.apk).
+Open the downloaded file on your Galaxy A26 and allow installation from the app
+that opened it if Android prompts. Bellasprak supports Android 8.0 and later.
+Keep Android System WebView updated through Google Play.
+
+Use **Settings → Appearance → Display scale** for 85%, 100%, 110%, or 125%.
+**Settings → Voices** shows the available voices for the preview language and
+the automatic choice. Android uses the device’s active text-to-speech engine.
+Install language data in Android’s text-to-speech settings for offline playback.
+When a preferred network voice fails, Bellasprak tries a local voice.
+
+Decks are stored on each device or browser profile. To move a library between
+editions, use **Settings → Back up library** and then **Restore backup** in the
+other edition. Android opens the system file picker for imports, saving backups,
+and restoring them.
+
+## Open in a browser
+
+[Download the browser edition](https://github.com/FABRAM27/LINGODECKSAP/releases/latest/download/Bellasprak-browser.zip)
+and extract it, or download the repository.
+
+Open `lingodeck.html` in a modern browser.
 Keep the `assets/` folder beside that HTML file; it is no longer a single-file
 application. The app needs no installation, build step, account, or backend.
 Browser voices and online speech engines may need an internet connection.
@@ -37,8 +58,10 @@ assets/
   js/config.js             Languages, themes, Useful Keys, icons, sample vocabulary
   js/content.js            Native import parser, HTML safety, answer normalization
   js/library.js            Backup validation, IndexedDB, revisions, serialized saves
+  js/android.js            Android bridge adapter, inactive in browsers
   js/speech.js             Voice selection, playback queue, cancellation, fallback
   js/app.js                Private UI state, rendering, events, practice, integration
+android/                   APK wrapper, manifest, and build script
 docs/
   architecture.md          Module boundaries and compatibility rules
   pwa-assessment.md        Optional free-hosted Windows PWA assessment (not implemented)
@@ -50,7 +73,7 @@ PROJECT_CONTEXT.md         Original development history, kept unchanged
 package.json               Optional development/test commands; no runtime packages
 ```
 
-The five JavaScript files load in order using classic deferred scripts. This
+The JavaScript files load in order using classic deferred scripts. This
 keeps direct local opening possible without a module server, network-fetched
 configuration, framework, or bundler. See [Architecture](docs/architecture.md)
 before changing module boundaries or storage behavior.
@@ -243,12 +266,19 @@ deck** asks before deleting that deck and its subdecks.
 Browser data does not live beside the HTML. Copying the repository does not copy
 your library. Direct `file:` storage behavior varies by browser and file location;
 clearing browser data or changing profiles/addresses can remove access to saved
-decks. Keep backups. Full folder-based portability and native applications are
-deferred.
+decks. Keep JSON backups for portability.
 
 Storage failures show a persistent notice rather than claiming changes were
 saved. If two tabs edit the library, a stale tab stops saving instead of silently
 overwriting the newer library. Reload or export that tab's work before continuing.
+
+## Build the APK
+
+Install JDK 17 or newer, `zip`, Android SDK Platform 35, and Build Tools 35.0.0.
+Set `ANDROID_HOME`, `BELLASPRAK_KEYSTORE`, `BELLASPRAK_KEY_ALIAS`, and
+`BELLASPRAK_STORE_PASSWORD`, then run `android/build.sh`. The signed APK is
+written to `android/build/Bellasprak.apk`. Reuse the signing key and increase
+`versionCode` in the manifest when publishing an update.
 
 ## Development checks
 

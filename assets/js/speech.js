@@ -11,18 +11,22 @@
     var icons = Bellasprak.config.icons;
     var preferredVoiceNames = Bellasprak.config.preferredVoiceNames;
     var availableVoices = [];
+    var android = Bellasprak.android;
+
+    function compareVoices(a, b, locale) {
+      var aExact = normalizeLocale(a.lang) === normalizeLocale(locale);
+      var bExact = normalizeLocale(b.lang) === normalizeLocale(locale);
+      return Number(bExact) - Number(aExact) || rankVoice(b, locale) - rankVoice(a, locale)
+        || a.name.localeCompare(b.name);
+    }
 
     function renderVoiceOptions() {
       refreshVoices();
       var locale = els.previewLanguage.value;
       var preferred = selectBestVoice(locale);
-      var voices = availableVoices.filter(function (voice) { return languageFamily(voice.lang) === languageFamily(locale); });
-      voices.sort(function (a, b) {
-        var aExact = normalizeLocale(a.lang) === normalizeLocale(locale);
-        var bExact = normalizeLocale(b.lang) === normalizeLocale(locale);
-        return Number(bExact) - Number(aExact) || rankVoice(b, locale) - rankVoice(a, locale);
-      });
-      els.voiceDescription.textContent = preferred ? 'Automatic choice: ' + preferred.name + ' · ' + preferred.lang + '. Natural and enhanced voices are preferred when available for this locale.' : 'No matching voices are currently listed. Your browser will try its language default at playback time.';
+      var voices = availableVoices.filter(function (voice) { return languageFamily(voice.lang) === languageFamily(locale) && voice.installed !== false; });
+      voices.sort(function (a, b) { return compareVoices(a, b, locale); });
+      els.voiceDescription.textContent = preferred ? 'Automatic choice: ' + preferred.name + ' · ' + preferred.lang + '. Natural and enhanced voices are preferred when available for this locale.' : (android ? 'No ready Android voices for this language. Check your device’s text-to-speech engine and language data.' : 'No matching voices are currently listed. Your browser will try its language default at playback time.');
       els.voiceList.innerHTML = voices.length ? voices.map(function (voice, index) { return '<li>' + (index === 0 ? 'Preferred: ' : '') + escapeHtml(voice.name) + ' · ' + escapeHtml(voice.lang) + '</li>'; }).join('') : '<li>No voices currently listed for this language.</li>';
     }
     function normalizeLocale(locale) {
@@ -35,13 +39,19 @@
     }
 
     function refreshVoices() {
-      if (!window.speechSynthesis || typeof window.speechSynthesis.getVoices !== 'function') return [];
-      availableVoices = window.speechSynthesis.getVoices() || [];
+      var synthesis = android || window.speechSynthesis;
+      if (!synthesis || typeof synthesis.getVoices !== 'function') return [];
+      availableVoices = synthesis.getVoices() || [];
       return availableVoices;
     }
 
     function rankVoice(voice, locale) {
       var description = (String(voice.name || '') + ' ' + String(voice.voiceURI || '')).toLocaleLowerCase();
+      if (android) {
+        var explicitlyNatural = /natural|neural|premium|enhanced/.test(description);
+        return (explicitlyNatural ? 2000 : 0) + Number(voice.quality || 0) +
+          (voice.localService === false ? 1000 : 0);
+      }
       var score = 0;
       if (description.indexOf('natural') >= 0 || description.indexOf('neural') >= 0) score += 180;
       if (description.indexOf('premium') >= 0 || description.indexOf('enhanced') >= 0) score += 165;
@@ -62,21 +72,16 @@
     function selectBestVoice(locale, options) {
       var settings = options || {};
       var pool = availableVoices.filter(function (voice) {
+        if (voice.installed === false) return false;
         if (settings.localOnly && voice.localService === false) return false;
         if (settings.excludeName && voice.name === settings.excludeName) return false;
         return true;
       });
-      var exact = pool.filter(function (voice) {
-        return normalizeLocale(voice.lang) === normalizeLocale(locale);
-      });
-      var family = pool.filter(function (voice) {
+      var candidates = pool.filter(function (voice) {
         return languageFamily(voice.lang) === languageFamily(locale);
       });
-      var candidates = exact.length ? exact : family;
-      if (!candidates.length) return null;
-      return candidates.slice().sort(function (a, b) {
-        return rankVoice(b, locale) - rankVoice(a, locale);
-      })[0];
+      candidates.sort(function (a, b) { return compareVoices(a, b, locale); });
+      return candidates[0] || null;
     }
 
     function waitForVoices(maximumWait) {
@@ -102,6 +107,9 @@
     }
 
     function updateSpeechPresentation() {
+      var previewActive = state.speechButton === els.previewVoiceButton;
+      els.previewVoiceButton.textContent = previewActive ? 'Stop' : 'Listen';
+      els.previewVoiceButton.setAttribute('aria-pressed', String(previewActive));
       els.practiceTableHead.querySelectorAll('[data-speak-column]').forEach(function (button) {
         var active = state.speechButton === button;
         var name = button.dataset.columnName;
@@ -124,9 +132,10 @@
     }
 
     function cancelSpeech() {
+      var synthesis = android || window.speechSynthesis;
       state.speechToken += 1;
-      if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
-        window.speechSynthesis.cancel();
+      if (synthesis && typeof synthesis.cancel === 'function') {
+        synthesis.cancel();
       }
       finishSpeech();
     }
@@ -151,7 +160,9 @@
     }
 
     async function playSpeech(text, locale, button, sequence) {
-      if (!window.speechSynthesis || typeof window.speechSynthesis.speak !== 'function' || typeof SpeechSynthesisUtterance !== 'function') {
+      var synthesis = android || window.speechSynthesis;
+      var Utterance = android ? android.Utterance : window.SpeechSynthesisUtterance;
+      if (!synthesis || typeof synthesis.speak !== 'function' || typeof Utterance !== 'function') {
         showToast('Speech playback is not supported in this browser.', 'error');
         return;
       }
@@ -182,7 +193,7 @@
           localOnly: localOnly,
           excludeName: excludedName || ''
         });
-        var utterance = new SpeechSynthesisUtterance(queue[queueIndex]);
+        var utterance = new Utterance(queue[queueIndex]);
         utterance.lang = locale;
         utterance.rate = options.getPreferences().rate;
         utterance.pitch = 1;
@@ -227,7 +238,7 @@
         };
 
         try {
-          window.speechSynthesis.speak(utterance);
+          synthesis.speak(utterance);
         } catch (error) {
           utterance.onerror({ error: 'synthesis-failed' });
         }

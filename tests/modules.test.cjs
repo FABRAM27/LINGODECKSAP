@@ -3,11 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
-function loadModules(voices = []) {
-  const context = vm.createContext({ window: { speechSynthesis: { getVoices: () => voices } } });
+function loadModules(voices = [], android) {
+  const context = vm.createContext({ window: {
+    Bellasprak: { android },
+    speechSynthesis: { getVoices: () => voices }
+  } });
   for (const name of ['config', 'content', 'library', 'speech']) {
     const filename = path.join(root, 'assets/js', name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
@@ -20,18 +22,13 @@ test('the downloadable entry uses local classic scripts and a local stylesheet w
   const html = fs.readFileSync(path.join(root, 'lingodeck.html'), 'utf8');
   assert.equal(/<style[\s>]/.test(html), false);
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
-  assert.deepEqual(scripts, ['config', 'content', 'library', 'speech', 'app'].map(name => `assets/js/${name}.js`));
+  assert.deepEqual(scripts, ['config', 'content', 'library', 'android', 'speech', 'app'].map(name => `assets/js/${name}.js`));
   for (const filename of [...scripts, 'assets/css/app.css', 'assets/icons/favicon.svg']) {
     assert.equal(fs.existsSync(path.join(root, filename)), true);
     if (filename.endsWith('.js')) new vm.Script(fs.readFileSync(path.join(root, filename), 'utf8'), { filename });
   }
   assert.match(html, /<link rel="stylesheet" href="assets\/css\/app\.css">/);
   assert.equal(/type="module"|rel="manifest"/.test(html), false, 'No module-loader requirement or unapproved PWA implementation');
-});
-
-test('speech implementation remains byte-for-byte identical to the pre-review-controls baseline', () => {
-  const speech = fs.readFileSync(path.join(root, 'assets/js/speech.js'));
-  assert.equal(crypto.createHash('sha256').update(speech).digest('hex'), 'c121e30e79d262294e847fdb6b4b310f063e3c5d9c1503d5feef99da894e6c60');
 });
 
 test('native sample parsing retains all 18 records, hierarchy, field contents, and order', () => {
@@ -151,4 +148,21 @@ test('voice selection still prefers natural voices within the exact locale and k
   assert.equal(speech.selectBestVoice('de-CH'), voices[2]);
   assert.equal(speech.selectBestVoice('nb-NO'), voices[3]);
   assert.equal(speech.selectBestVoice('ja-JP'), null);
+});
+
+test('Android prioritizes exact locale and available natural voices with an offline fallback', () => {
+  const local = { name: 'en-us-local', lang: 'en-US', localService: true, quality: 400 };
+  const network = { name: 'en-us-network', lang: 'en-US', localService: false, quality: 400 };
+  const natural = { name: 'en-us-natural', lang: 'en-US', localService: true, quality: 400 };
+  const unavailable = { ...natural, name: 'en-us-enhanced', quality: 500, installed: false };
+  const otherRegion = { ...natural, name: 'en-gb-neural', lang: 'en-GB', quality: 500 };
+  const voices = [local, network, natural, unavailable, otherRegion];
+  const modules = loadModules([], { getVoices: () => voices });
+  const speech = modules.speech.create({ state: {}, els: {} });
+  speech.refreshVoices();
+  assert.equal(speech.selectBestVoice('en-US'), natural);
+  assert.equal(speech.selectBestVoice('en-US', { excludeName: natural.name }), network);
+  assert.equal(speech.selectBestVoice('en-US', { localOnly: true, excludeName: natural.name }), local);
+  assert.equal(speech.selectBestVoice('en-GB'), otherRegion);
+  assert.equal(speech.selectBestVoice('de-DE'), null);
 });

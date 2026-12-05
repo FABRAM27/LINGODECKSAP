@@ -91,7 +91,7 @@
     toastRegion: document.getElementById('toastRegion')
   };
   els.answerFeedback = document.getElementById('answerFeedback');
-  ['practiceTable', 'settingsButton', 'settingsDialog', 'closeSettingsButton', 'themeOptions', 'speechRate', 'previewLanguage', 'previewVoiceButton', 'voiceDescription', 'voiceList', 'repeatPasses', 'enableShortcuts', 'answerField', 'backupButton', 'backupInput', 'restoreBackupLabel', 'libraryControls', 'libraryFilter', 'deleteDeckButton', 'storageNotice', 'repeatButton', 'keysButton', 'usefulKeys', 'keyLanguage', 'uppercaseKeys', 'keyButtons', 'keyHint', 'activeDeckName', 'groupPosition', 'reviewDate', 'completeDeckButton', 'undoCompletionButton', 'importDialog', 'importMessage', 'cancelImportButton', 'confirmImportButton'].forEach(function (name) {
+  ['practiceTable', 'settingsButton', 'settingsDialog', 'closeSettingsButton', 'themeOptions', 'displayScale', 'speechRate', 'previewLanguage', 'previewVoiceButton', 'voiceDescription', 'voiceList', 'repeatPasses', 'enableShortcuts', 'answerField', 'backupButton', 'backupInput', 'restoreBackupLabel', 'libraryControls', 'libraryFilter', 'deleteDeckButton', 'storageNotice', 'repeatButton', 'keysButton', 'usefulKeys', 'keyLanguage', 'uppercaseKeys', 'keyButtons', 'keyHint', 'activeDeckName', 'groupPosition', 'reviewDate', 'completeDeckButton', 'undoCompletionButton', 'importDialog', 'importMessage', 'cancelImportButton', 'confirmImportButton'].forEach(function (name) {
     els[name] = document.getElementById(name);
   });
   els.practiceGroupSize = document.getElementById('practiceGroupSize');
@@ -195,10 +195,16 @@
     updateTopStatus();
   }
 
+  function applyDisplayScale() {
+    document.documentElement.style.setProperty('--display-scale', library.preferences.displayScale / 100);
+    els.displayScale.value = String(library.preferences.displayScale);
+  }
+
   function restoreLibraryUI() {
     state.restoring = true;
     cancelSpeech();
     applyTheme();
+    applyDisplayScale();
     els.retainHeaders.checked = library.preferences.retainHeaders;
     els.retainLanguages.checked = library.preferences.retainLanguages;
     state.chunkSize = library.preferences.practiceGroupSize;
@@ -1001,11 +1007,14 @@
   function exportLibrary() {
     saveCurrentDeck();
     library.session = { deck: state.activeDeck, chunk: getOrderedChunkIndex(), view: els.practiceView.hidden ? 'source' : 'practice' };
-    var blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' });
+    var filename = 'bellasprak-library-' + new Date().toISOString().slice(0, 10) + '.json';
+    var json = JSON.stringify(library, null, 2);
+    if (Bellasprak.android) { Bellasprak.android.saveBackup(filename, json); return; }
+    var blob = new Blob([json], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'bellasprak-library-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.download = filename;
     link.click();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
@@ -1398,6 +1407,11 @@
     var previews = { 'en-US': 'A little practice every day.', 'es-ES': 'Un poco de práctica cada día.', 'de-DE': 'Jeden Tag ein wenig üben.', 'fr-FR': 'Un peu de pratique chaque jour.', 'pt-BR': 'Um pouco de prática todos os dias.', 'nb-NO': 'Litt øvelse hver dag.', 'it-IT': 'Un po’ di pratica ogni giorno.', 'ko-KR': '매일 조금씩 연습하세요.', 'ja-JP': '毎日少しずつ練習しましょう。' };
     playSpeech(previews[els.previewLanguage.value], els.previewLanguage.value, els.previewVoiceButton);
   });
+  els.displayScale.addEventListener('change', function () {
+    library.preferences.displayScale = Number(els.displayScale.value);
+    applyDisplayScale();
+    persistLibrary();
+  });
   els.speechRate.addEventListener('change', function () { library.preferences.rate = Number(els.speechRate.value); persistLibrary(); });
   els.practiceGroupSize.addEventListener('input', validatePracticeGroupSizeInput);
   els.practiceGroupSize.addEventListener('change', applyPracticeGroupSize);
@@ -1424,7 +1438,7 @@
     if (!file) return;
     try {
       var restored = validateLibrary(JSON.parse(await file.text()));
-      if (library.records.length && !window.confirm('Replace this browser’s library with the backup? Back up the current library first if you want to keep it.')) return;
+      if (library.records.length && !window.confirm('Replace the current library with the backup? Back up the current library first if you want to keep it.')) return;
       library = restored;
       restoreLibraryUI();
       await persistLibrary();
@@ -1438,12 +1452,20 @@
   window.addEventListener('pagehide', persistLibrary);
   document.addEventListener('visibilitychange', function () { if (document.hidden) persistLibrary(); });
 
-  if (window.speechSynthesis) {
+  if (Bellasprak.android) {
+    Bellasprak.android.addEventListener('voiceschanged', function () {
+      refreshVoices();
+      if (els.settingsDialog.open) renderVoiceOptions();
+    });
+    Bellasprak.android.addEventListener('pause', cancelSpeech);
+    Bellasprak.android.discoverVoices();
+  }
+  if (Bellasprak.android || window.speechSynthesis) {
     refreshVoices();
-    if (typeof window.speechSynthesis.addEventListener === 'function') {
+    if (!Bellasprak.android && typeof window.speechSynthesis.addEventListener === 'function') {
       window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
       window.speechSynthesis.addEventListener('voiceschanged', function () { if (els.settingsDialog.open) renderVoiceOptions(); });
-    } else {
+    } else if (!Bellasprak.android) {
       window.speechSynthesis.onvoiceschanged = refreshVoices;
     }
     window.addEventListener('pagehide', cancelSpeech);

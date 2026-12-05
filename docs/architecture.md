@@ -7,7 +7,7 @@ learners with ordered groups of vocabulary before Anki; it is not a scheduler,
 randomized test system, cloud library, or paid service. This reorganization changes
 code ownership and loading, not the visual design or learning workflow.
 
-There is no build step or runtime dependency. Open `lingodeck.html` with `assets/`
+The browser edition runs directly from the source files. Open `lingodeck.html` with `assets/`
 beside it, or serve the repository with `python -m http.server 8765` and visit
 `http://localhost:8765/lingodeck.html`. File-based storage depends on the browser;
 a stable HTTP origin is more predictable. Copy the whole folder, not just HTML.
@@ -21,6 +21,7 @@ a stable HTTP origin is more predictable. Copy the whole folder, not just HTML.
 | `assets/js/config.js` | Languages, ten theme definitions, Useful Keys, SVG controls, built-in sample | None |
 | `assets/js/content.js` | Native import parsing, text normalization, safe HTML rendering, answer matching normalization | DOM only for HTML utilities |
 | `assets/js/library.js` | Default library, version-1 validation, IndexedDB connection, save queue, revision/conflict protection | Configuration, browser IndexedDB; warning callback |
+| `assets/js/android.js` | Native Android voice and backup adapter | Android WebView bridge, when present |
 | `assets/js/speech.js` | Voice inventory and ranking, previews, ordered playback, stop/cancel, remote-to-local retry | Configuration, content utilities; injected UI/state and preference getter |
 | `assets/js/app.js` | Composition, private application/library state, deck/practice rendering, events, settings, keyboard shortcuts, optional browser-agent callbacks | All preceding modules |
 
@@ -36,6 +37,16 @@ restoring a backup replaces the library object, so retaining the old preference
 object would play at the wrong speed. Shared practice/audio state remains private
 to these controllers. There is one playback owner/token, not separate competing
 row/column audio engines.
+
+## Android
+
+The APK packages the browser files and serves them offline from a fixed,
+app-private WebView origin. IndexedDB uses that origin across launches and
+upgrades. The Android document picker supplies import and restore files and
+writes backup JSON. The shared speech controller uses Android’s active TTS
+engine through the native adapter, with the same queue and cancellation used
+by browser speech. Android reports each voice’s locale, quality, installation
+status, and network requirement.
 
 ## Compatibility contracts
 
@@ -72,9 +83,8 @@ row/column audio engines.
   settings and defaults continue to apply. These are version-1 backup additions,
   not a database migration.
 - Keep exact-locale/family matching, natural/enhanced voice ranking, asynchronous
-  voice discovery, current speed, and local retry. An engine or library rewrite
-  is not part of this reorganization. Actual available voices remain a browser,
-  operating-system, and connection property.
+  voice discovery, current speed, and local retry. Available voices depend on
+  the speech engine, installed language data, and network access.
 - Groups remain user-controlled and ordered by default. Typed attempts are temporary;
   completion dates, last deck/group/view, settings, and imported content persist.
 - `preferences.practiceGroupSize` is a global positive safe integer, defaulting to
