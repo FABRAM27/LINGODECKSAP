@@ -5,6 +5,8 @@ visual recognition, and pronunciation. Ordered practice remains the default;
 optional shuffled review rounds add variety without changing stored vocabulary.
 Anki remains responsible for long-term retention and spaced repetition.
 
+**[Bellasprak Documentation](docs/handbook.md)** — user guide, architecture, Preferred Voices, build and release, and verification.
+
 ## Install on Android
 
 [Download Bellasprak.apk](https://github.com/FABRAM27/LINGODECKSAP/raw/refs/tags/v1.0.0-android/distribution/Bellasprak.apk).

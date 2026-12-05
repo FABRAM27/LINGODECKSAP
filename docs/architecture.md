@@ -1,5 +1,7 @@
 # Bellasprak architecture
 
+[Documentation home](handbook.md) · [User workflow and data](usage.md) · [Preferred Voices](voices.md)
+
 ## Goals and deliberate constraints
 
 Bellasprak remains a static HTML/CSS/JavaScript application. It familiarizes
@@ -47,6 +49,20 @@ writes backup JSON. The shared speech controller uses Android’s active TTS
 engine through the native adapter, with the same queue and cancellation used
 by browser speech. Android reports each voice’s locale, quality, installation
 status, and network requirement.
+
+The native entry is `MainActivity.onCreate`. Its request interceptor serves an asset allowlist at `https://bellasprak.invalid/lingodeck.html` with a content security policy and appropriate MIME types. Navigation is blocked and network loads are disabled. The JavaScript interface is available on this packaged page. Keep the asset allowlist, fixed origin and navigation restrictions in mind when adding scripts or browser features. `BellasprakNative` implements discovery, speech, cancellation and backup saving. `WebChromeClient.onShowFileChooser` and `onActivityResult` pass selected import/restore files to shared JS. Native backup uses `ACTION_CREATE_DOCUMENT` and writes UTF-8 through the content resolver. Android pause stops native playback and notifies the controller. [Activity](../android/src/org/bellasprak/app/MainActivity.java) · [Manifest](../android/AndroidManifest.xml) · [JS interface](../assets/js/android.js)
+
+## Flow traces and first tests
+
+| User action | Code and resulting state | First regression to inspect |
+| --- | --- | --- |
+| Parse pasted text or Add file then Parse | [`app.js`](../assets/js/app.js) `fileInput.change` uses `FileReader` and [`content.js`](../assets/js/content.js) `normalizeUploadedText`. `handleParse` runs `parseData`, waits for `confirmImport` if needed, replaces exact incoming deck paths, then calls `syncLibraryUI` and `persistLibrary`. | [Native import confirmation and ordering](../tests/browser.test.cjs#L728), [file import](../tests/browser.test.cjs#L1288), [format cases](../tests/modules.test.cjs) |
+| Select/retrieve a deck, enter Practice, change range or shuffle | [`app.js`](../assets/js/app.js) `makeDeckTree`, `isDeckMatch`, `retrieveData` and `switchView` build `activeRows` and `reviewRows`. `getCurrentChunk` slices the review array; `changeChunk`, `startShuffledRound` and `nextGroup` maintain display order and ordered checkpoint. `renderPractice`, `checkAnswer` and `getRowPractice` own the UI and temporary attempts. | [Review sequencing](../tests/browser.test.cjs#L157), [group resize](../tests/browser.test.cjs#L590), [typing/navigation](../tests/browser.test.cjs#L871) |
+| Edit a column, group size, appearance or other preference | [`app.js`](../assets/js/app.js) handlers modify `state.fields` or `library.preferences`. `applyPracticeGroupSize`, `chooseTheme` and `applyDisplayScale` apply visible changes. `saveCurrentDeck` and `persistLibrary` snapshot per-deck/session state. [`library.js`](../assets/js/library.js) `createStore.save` queues transactions and rejects a stale revision. `initializeLibrary` calls `open`, `validateLibrary` and `restoreLibraryUI`. | [Legacy IndexedDB](../tests/browser.test.cjs#L779), [stale tab](../tests/browser.test.cjs#L1327), [appearance round trip](../tests/browser.test.cjs#L1736) |
+| Save a JSON backup or import a backup | [`app.js`](../assets/js/app.js) `exportLibrary` builds the version-1 snapshot and branches between browser Blob download and [Android `saveBackup`](../android/src/org/bellasprak/app/MainActivity.java). `backupInput.change` reads `File.text()`, parses and validates replacement with [`validateLibrary`](../assets/js/library.js), requests confirmation when needed, calls `restoreLibraryUI` and persists. | [Backup and deletion](../tests/browser.test.cjs#L1263), [invalid backup](../tests/browser.test.cjs#L1317), [old backup](../tests/browser.test.cjs#L1736) |
+| Play a row, column, or preview | [`speech.js`](../assets/js/speech.js) `speakField`, `speakColumn` and `playSpeech` own the chosen locale, loading state, queue, active utterance and cancellation token. The destination is Web Speech or [`android.js`](../assets/js/android.js) and [`AndroidSpeech.speak`](../android/src/org/bellasprak/app/AndroidSpeech.java). | [Ranking](../tests/modules.test.cjs), [queue](../tests/browser.test.cjs#L1511), [cancel](../tests/browser.test.cjs#L1530), [fallback](../tests/browser.test.cjs#L1576) |
+
+`registerAgentTools` in [`app.js`](../assets/js/app.js#L1477) conditionally exposes `parse_anki_data`, `retrieve_deck` and `open_practice_range` when `document.modelContext.registerTool` is available. They reuse shared workflows, including import confirmation. These are optional browser integration entry points. [Agent callback test](../tests/browser.test.cjs#L1366)
 
 ## Compatibility contracts
 
@@ -118,9 +134,7 @@ status, and network requirement.
   `data-kind="local-file"`; critical warnings are not hidden. Source removes the
   active focus class. CSS slider styling leaves native checkbox semantics and
   handlers intact, including Fields, and falls back to native high-contrast UI.
-- `assets/js/speech.js` is deliberately unchanged by review controls. Its baseline
-  SHA-256 is guarded in the unit suite; browser tests verify shuffled displayed
-  order flows through the existing playback, settings, and cancellation path.
+- Browser tests verify that shuffled displayed order flows through shared playback, settings, and cancellation. The unit suite checks ranking behavior for browser and Android voice inventories.
 
 Browser storage is origin/profile scoped, not stored in `assets/` or beside HTML.
 Changing protocol, hostname, port, browser, profile, or computer does not migrate
