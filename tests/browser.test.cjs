@@ -1759,6 +1759,18 @@ test('older library backups preserve their content and settings while new appear
   assert.equal(await page.locator('#displayScale').inputValue(), '100');
   await page.locator('#displayScale').selectOption('125');
   await page.locator('[data-theme-choice="midnight-aurora"]').click();
+  await page.waitForFunction(async () => {
+    const db = await new Promise(resolve => {
+      const request = indexedDB.open('lingodeck-library');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const preferences = await new Promise(resolve => {
+      const request = db.transaction('library').objectStore('library').get('current');
+      request.onsuccess = () => resolve(request.result?.preferences);
+    });
+    db.close();
+    return preferences?.theme === 'midnight-aurora' && preferences.displayScale === 125;
+  });
   await page.reload();
   await ready(page);
   await page.locator('#settingsButton').click();
