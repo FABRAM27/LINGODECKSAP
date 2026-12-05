@@ -8,7 +8,7 @@ The initial checklist comes from the reachable controls in [lingodeck.html](../l
 
 **Content** tracks whether the relevant guide, evidence or unblock instruction exists. **Verified** means the content and claim or procedure were checked at the stated scope. **Written** means verification is pending. **Blocked** means a prerequisite or environment prevented completion and the row points to a next check. **Missing** means the content is absent. **Not applicable** is excluded from both denominators. A written blocker counts toward coverage without increasing verified completion.
 
-**Documentation coverage: 34/34 (100.0%). Verified completion: 27/34 (79.4%).** Applicable statuses include 27 Verified, 1 Written and 6 Blocked. 1 Not applicable is excluded.
+**Documentation coverage is 34/34 (100%). Verified completion is 28/34 (82.4%).** The applicable rows include 28 Verified and 6 Blocked. One Not applicable row is excluded.
 
 ## Acceptance checklist
 
@@ -47,7 +47,7 @@ The initial checklist comes from the reachable controls in [lingodeck.html](../l
 | 6.4 Open issues, last results and steps to resume | [Known gaps](troubleshooting.md#known-gaps-and-next-checks) | Yes | Baseline included with next steps for each issue, H5 | Verified |
 | 6.5 Browser direct-file launch with ordinary user policy | [Browser edition](build-release.md#browser-edition) | Yes | Managed Debian Chromium blocked `file:`. Reopen the same unpacked path twice in a normal browser to verify IndexedDB. | Blocked |
 | 7.1 Start here and fresh-chat exercise | [Handbook](handbook.md#start-here) · [Handoff self-check](#handoff-self-check) | Yes | Author self-check H1–H5 recorded, with supported workflows and open native scope | Verified |
-| 7.2 Default-branch publication and reachable links | [Documentation index](handbook.md) · [Publication](#publication) | Yes | Publication and post-push link verification are finalized in the delivery report. | Written |
+| 7.2 Default-branch publication and reachable links | [Documentation index](handbook.md) · [Publication](#publication) | Yes | GitHub default branch and rendered README link checked. All eight documentation pages opened and 26 linked files matched the committed bytes. Relative targets and anchors checked. | Verified |
 | 7.3 Windows PWA installation | [Assessment](pwa-assessment.md) | Yes | A proposed Windows PWA is outside the current application and release inventory. | Not applicable |
 
 ## Clean-checkout log
@@ -79,8 +79,8 @@ The handbook author followed the README and handbook using a separate clean clon
 | H4. Trace a pronunciation and predict a missing voice | Passed via code and tests. Start from the column control, follow the current review slice and `playSpeech` to the edition backend. If the preferred German voice is unavailable and the exact German local voice is available, select it. Without a compatible voice, send the locale without a named voice. Located the ranking unit test and missing-voice browser test. |
 | H5. Find baseline, native results and resume steps | Passed. Located the tag and bytes, identified the source/release distinction, and followed the documented WebView, real-engine/listening and picker recovery paths. The public release notes omit the test details, so the handbook records the provenance and limits. |
 
-During the self-check the handbook resolved local-origin ambiguity by providing one canonical loopback address and explaining why different hostnames and ports produce different libraries. The checklist records the managed-policy skip and device blockers without counting them as successful runtime checks.
+During the self-check the handbook resolved local-origin ambiguity by providing one canonical loopback address and explaining why different hostnames and ports produce different libraries. A stale Voices anchor found by the path check was corrected and retested. The checklist records the managed-policy skip and device blockers without counting them as successful runtime checks.
 
 ## Publication
 
-The public entry is the [root README](../README.md) and its **Bellasprak Documentation** link. The [handbook index](handbook.md) links to each section and the checklist. The publication commit and post-push link verification will be identified in the delivery report.
+The public entry is the [root README](../README.md) and its **Bellasprak Documentation** link. The [handbook index](handbook.md) links to each section and the checklist. Verified on GitHub default branch `main` starting at handbook commit `e4978e0cf5cf0a818bd5b881e721350b2609181f`. The rendered README contained the handbook link, every documentation page opened, and 26 linked paths matched the branch contents. The delivery report records the final branch SHA after adding this verification entry.
