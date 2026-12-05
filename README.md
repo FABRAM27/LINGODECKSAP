@@ -7,7 +7,7 @@ Anki remains responsible for long-term retention and spaced repetition.
 
 ## Install on Android
 
-[Download Bellasprak.apk](https://github.com/FABRAM27/LINGODECKSAP/releases/latest/download/Bellasprak.apk).
+[Download Bellasprak.apk](https://github.com/FABRAM27/LINGODECKSAP/raw/refs/tags/v1.0.0-android/distribution/Bellasprak.apk).
 Open the downloaded file on your Galaxy A26 and allow installation from the app
 that opened it if Android prompts. Bellasprak supports Android 8.0 and later.
 Keep Android System WebView updated through Google Play.
@@ -25,7 +25,7 @@ and restoring them.
 
 ## Open in a browser
 
-[Download the browser edition](https://github.com/FABRAM27/LINGODECKSAP/releases/latest/download/Bellasprak-browser.zip)
+[Download the browser edition](https://github.com/FABRAM27/LINGODECKSAP/raw/refs/tags/v1.0.0-android/distribution/Bellasprak-browser.zip)
 and extract it, or download the repository.
 
 Open `lingodeck.html` in a modern browser.

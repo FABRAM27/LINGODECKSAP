@@ -1160,8 +1160,8 @@ th.number-col {
 }
 
 dialog {
-  width: min(520px, calc(var(--ui-viewport-width) - 30px));
-  max-height: min(720px, calc(var(--ui-viewport-height) - 30px));
+  width: min(520px, calc(100% - 30px));
+  max-height: min(720px, calc(100% - 30px));
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
